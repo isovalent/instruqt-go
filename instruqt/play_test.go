@@ -16,7 +16,11 @@ package instruqt
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +28,81 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 )
+
+type playUserTransport func(*http.Request) (*http.Response, error)
+
+func (f playUserTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestGetPlaysUserIsOptIn(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		opts        []Option
+		wantUser    bool
+		wantUserIDs string
+	}{
+		{name: "default"},
+		{name: "user filter only", opts: []Option{WithUserIDs("user-1")}, wantUserIDs: `["user-1"]`},
+		{name: "with user", opts: []Option{WithUser()}, wantUser: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			transport := playUserTransport(func(r *http.Request) (*http.Response, error) {
+				var request struct {
+					Query     string                     `json:"query"`
+					Variables map[string]json.RawMessage `json:"variables"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+					t.Fatal(err)
+				}
+				if !strings.Contains(request.Query, "user @include(if: $includeUser)") {
+					t.Fatal("GetPlays query does not conditionally select user")
+				}
+				if string(request.Variables["includeUser"]) != map[bool]string{false: "false", true: "true"}[tc.wantUser] {
+					t.Fatalf("includeUser=%s, want %v", request.Variables["includeUser"], tc.wantUser)
+				}
+				if tc.wantUserIDs != "" && string(request.Variables["userIds"]) != tc.wantUserIDs {
+					t.Fatalf("userIds=%s, want %s", request.Variables["userIds"], tc.wantUserIDs)
+				}
+				body := `{"data":{"playReports":{"items":[{"id":"play-1"}],"totalItems":1}}}`
+				if tc.wantUser {
+					body = `{"data":{"playReports":{"items":[{"id":"play-1","user":{"id":"user-1"}}],"totalItems":1}}}`
+				}
+				return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}, nil
+			})
+			client := &Client{Context: context.Background(), TeamSlug: "isovalent", GraphQLClient: graphql.NewClient("https://instruqt.invalid/graphql", &http.Client{Transport: transport})}
+			plays, total, err := client.GetPlays(time.Time{}, time.Time{}, 10, 0, tc.opts...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(plays) != 1 || total != 1 || (plays[0].User.Id != "") != tc.wantUser {
+				t.Fatalf("plays=%+v total=%d, wantUser=%v", plays, total, tc.wantUser)
+			}
+		})
+	}
+}
+
+func TestGetPlayReportItemStillIncludesUser(t *testing.T) {
+	transport := playUserTransport(func(r *http.Request) (*http.Response, error) {
+		var request struct {
+			Query     string                     `json:"query"`
+			Variables map[string]json.RawMessage `json:"variables"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(request.Query, "user @include(if: $includeUser)") || string(request.Variables["includeUser"]) != "true" {
+			t.Fatal("GetPlayReportItem must continue to include user")
+		}
+		return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(`{"data":{"playReportItem":{"id":"play-1","user":{"id":"user-1"}}}}`))}, nil
+	})
+	client := &Client{Context: context.Background(), TeamSlug: "isovalent", GraphQLClient: graphql.NewClient("https://instruqt.invalid/graphql", &http.Client{Transport: transport})}
+	play, err := client.GetPlayReportItem("play-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if play.User.Id != "user-1" {
+		t.Fatalf("user ID=%q", play.User.Id)
+	}
+}
 
 // TestGetPlays_WithFilters tests the GetPlays function with specific filters applied.
 func TestGetPlays_WithFilters(t *testing.T) {
