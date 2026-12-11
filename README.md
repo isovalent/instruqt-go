@@ -91,6 +91,18 @@ This does not enable hot start pool details; add `WithHotStartPool()` separately
 when those are needed. No per-sandbox follow-up requests are made for list
 queries. Use `client.WithContext(ctx)` to bound or cancel the request.
 
+## Play report users
+
+`GetPlays()` omits the `User` object by default. Pass `WithUser()` when the
+caller needs the user ID, team details, or profile:
+
+```go
+plays, total, err := client.GetPlays(from, to, 100, 0, instruqt.WithUser())
+```
+
+`WithUserIDs()` filters which plays are returned; it does not include their
+user objects. `GetPlayReportItem()` continues to include its user object.
+
 ## Contributing
 
 We welcome contributions! Please follow these steps to contribute:

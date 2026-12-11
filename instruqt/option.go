@@ -41,6 +41,7 @@ type options struct {
 	parseAssignmentVariables bool
 
 	// Options for GetPlays
+	includeUser            bool
 	trackIDs               []string
 	trackInviteIDs         []string
 	landingPageIDs         []string
@@ -65,6 +66,15 @@ func WithUserDetails(firstName, lastName, email string) Option {
 			LastName:  lastName,
 			Email:     email,
 		}
+	}
+}
+
+// WithUser includes the user ID, team details, and profile in GetPlays results.
+// GetPlays omits the user object by default. This option does not affect
+// GetPlayReportItem, which always includes the user object.
+func WithUser() Option {
+	return func(opts *options) {
+		opts.includeUser = true
 	}
 }
 

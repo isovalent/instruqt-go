@@ -15,6 +15,11 @@
 
 ### Breaking changes
 
+- `GetPlays()` no longer requests `User` by default. `PlayReport.User` is empty
+  unless the caller passes `WithUser()`. Calls that read user ID, details, or
+  profile must add that option. `WithUserIDs()` still filters plays but does not
+  include user objects. `GetPlayReportItem()` continues to include `User`.
+
 - `GetSandbox()` and `GetSandboxes()` no longer request `hot_start_pool` by
   default. `Sandbox.Hot_Start_Pool` is therefore `nil` unless explicitly
   requested. Add `WithHotStartPool()` to calls that need pool metadata:

@@ -65,22 +65,27 @@ func TestGeneratedSandboxTrackQueries(t *testing.T) {
 			return err
 		}},
 	}
-	variants := []struct {
+	type queryVariant struct {
 		name string
 		opts []Option
-	}{
+	}
+	variants := []queryVariant{
 		{"default", nil},
 		{"challenges", []Option{WithChallenges()}},
 		{"pool", []Option{WithHotStartPool()}},
 		{"challenges-and-pool", []Option{WithChallenges(), WithHotStartPool()}},
+		{"user", []Option{WithUser()}},
 	}
 	for _, method := range methods {
 		selectedVariants := variants[:1]
 		switch method.name {
 		case "GetSandbox", "GetSandboxes":
-			selectedVariants = variants
+			selectedVariants = variants[:4]
 		case "GetUserTrackById", "GetPlayReportItem", "GetPlays":
 			selectedVariants = variants[:2]
+			if method.name == "GetPlays" {
+				selectedVariants = []queryVariant{variants[0], variants[1], variants[4]}
+			}
 		}
 		for _, variant := range selectedVariants {
 			t.Run(method.name+"/"+variant.name, func(t *testing.T) {
@@ -92,6 +97,9 @@ func TestGeneratedSandboxTrackQueries(t *testing.T) {
 					assertGraphQLQueryGolden(t, method.name, request.Query)
 					if method.name == "GetPlays" {
 						require.Equal(t, graphql.Boolean(variant.name == "challenges"), request.Variables["includeChallenges"])
+						require.Equal(t, graphql.Boolean(variant.name == "user"), request.Variables["includeUser"])
+					} else if method.name == "GetPlayReportItem" {
+						require.Equal(t, graphql.Boolean(true), request.Variables["includeUser"])
 					}
 				}).Return(captured).Once()
 				require.ErrorIs(t, method.call(client, variant.opts...), captured)
