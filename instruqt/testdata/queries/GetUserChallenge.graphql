@@ -1,0 +1,1 @@
+query ($challengeId:String!$userId:String!){challenge(userID: $userId, challengeID: $challengeId){id,slug,title,teaser,type,index,status,track{id},attempts{message,timestamp}}}
