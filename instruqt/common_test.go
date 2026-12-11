@@ -16,10 +16,28 @@ package instruqt
 
 import (
 	"context"
+	"testing"
 
 	graphql "github.com/hasura/go-graphql-client"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
+
+// GraphQLRequest captures the generated GraphQL document and variables passed
+// to the client, allowing tests to assert request shape without network calls.
+type GraphQLRequest struct {
+	Query     string
+	Variables map[string]any
+}
+
+func captureGraphQLRequest(t *testing.T, args mock.Arguments) GraphQLRequest {
+	t.Helper()
+	variables, ok := args.Get(2).(map[string]any)
+	require.True(t, ok, "GraphQL client call should include a variables map")
+	query, err := graphql.ConstructQuery(args.Get(1), variables)
+	require.NoError(t, err)
+	return GraphQLRequest{Query: query, Variables: variables}
+}
 
 // MockGraphQLClient is a mock of the GraphQLClient interface
 type MockGraphQLClient struct {

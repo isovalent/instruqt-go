@@ -1,0 +1,17 @@
+# Changelog
+
+## Unreleased
+
+### Breaking changes
+
+- `GetSandbox()` and `GetSandboxes()` no longer request `hot_start_pool` by
+  default. `Sandbox.Hot_Start_Pool` is therefore `nil` unless explicitly
+  requested. Add `WithHotStartPool()` to calls that need pool metadata:
+
+  ```go
+  sandbox, err := client.GetSandbox(id, instruqt.WithHotStartPool())
+  sandboxes, err := client.GetSandboxes(instruqt.WithHotStartPool())
+  ```
+
+  The field may still be `nil` when requested if the sandbox has no associated
+  pool. Other sandbox fields and query filters are unchanged.

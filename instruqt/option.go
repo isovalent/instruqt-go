@@ -50,9 +50,10 @@ type options struct {
 	customParameterFilters []CustomParameterFilter
 	ordering               *Ordering
 
-	// Options for GetSandboxes
-	states  []SandboxState
-	poolIDs []string
+	// Options for sandbox queries
+	states              []SandboxState
+	poolIDs             []string
+	includeHotStartPool bool
 }
 
 // WithUserDetails associates user details with a generated one-time play token.
@@ -158,6 +159,15 @@ func WithStates(states ...SandboxState) Option {
 func WithPoolIDs(ids ...string) Option {
 	return func(opts *options) {
 		opts.poolIDs = ids
+	}
+}
+
+// WithHotStartPool includes the associated hot start pool in sandbox queries.
+// By default, sandbox queries omit this nested field to keep responses small.
+// Usage: GetSandboxes(WithStates(SandboxStateActive), WithHotStartPool())
+func WithHotStartPool() Option {
+	return func(opts *options) {
+		opts.includeHotStartPool = true
 	}
 }
 

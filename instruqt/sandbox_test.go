@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	graphql "github.com/hasura/go-graphql-client"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 )
@@ -164,6 +165,51 @@ func TestGetSandboxes(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, expectedSandboxes, sandboxes)
 	mockClient.AssertExpectations(t)
+}
+
+func TestSandboxHotStartPoolSelection(t *testing.T) {
+	tests := []struct {
+		name                string
+		options             []Option
+		includeHotStartPool bool
+	}{
+		{
+			name:                "omits hot start pool by default",
+			includeHotStartPool: false,
+		},
+		{
+			name:                "includes hot start pool when requested",
+			options:             []Option{WithHotStartPool()},
+			includeHotStartPool: true,
+		},
+	}
+
+	for _, method := range []string{"GetSandbox", "GetSandboxes"} {
+		for _, tt := range tests {
+			t.Run(method+"/"+tt.name, func(t *testing.T) {
+				mockClient := new(MockGraphQLClient)
+				client := &Client{GraphQLClient: mockClient}
+				var request GraphQLRequest
+
+				mockClient.On("Query", mock.Anything, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+					request = captureGraphQLRequest(t, args)
+				}).Return(nil)
+
+				var err error
+				if method == "GetSandbox" {
+					_, err = client.GetSandbox("sandbox-123", tt.options...)
+				} else {
+					_, err = client.GetSandboxes(tt.options...)
+				}
+
+				assert.NoError(t, err)
+				assert.Equal(t, graphql.Boolean(tt.includeHotStartPool), request.Variables["includeHotStartPool"])
+				assert.Contains(t, request.Query, "hot_start_pool @include(if: $includeHotStartPool)")
+				assert.Contains(t, request.Query, "$includeHotStartPool:Boolean!")
+				mockClient.AssertExpectations(t)
+			})
+		}
+	}
 }
 
 func TestGetSandboxes_Error(t *testing.T) {

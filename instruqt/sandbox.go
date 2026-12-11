@@ -74,7 +74,7 @@ type Sandbox struct {
 	Track            SandboxTrack  // The track associated with the sandbox.
 	Invite           TrackInvite   // The invite details associated with the sandbox.
 	User             User          // The user running the sandbox.
-	Hot_Start_Pool   *HotStartPool // The hot start pool associated with the sandbox.
+	Hot_Start_Pool   *HotStartPool `graphql:"hot_start_pool @include(if: $includeHotStartPool)"` // The hot start pool associated with the sandbox; queried with WithHotStartPool().
 }
 
 // GetSandboxVariable retrieves a specific variable from a sandbox environment
@@ -129,6 +129,7 @@ func (c *Client) SetSandboxVariable(playID string, hostname string, key string, 
 }
 
 // GetSandbox retrieves a sandbox by its ID.
+// The associated hot start pool is omitted unless WithHotStartPool() is provided.
 //
 // Returns:
 //   - Sandbox: The sandbox.
@@ -146,8 +147,9 @@ func (c *Client) GetSandbox(id string, opts ...Option) (s Sandbox, err error) {
 
 	var q sandboxQuery
 	variables := map[string]interface{}{
-		"id":       graphql.ID(id),
-		"teamSlug": graphql.String(c.TeamSlug), // Pass teamSlug for User info
+		"id":                  graphql.ID(id),
+		"teamSlug":            graphql.String(c.TeamSlug), // Pass teamSlug for User info
+		"includeHotStartPool": graphql.Boolean(filters.includeHotStartPool),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
@@ -158,6 +160,7 @@ func (c *Client) GetSandbox(id string, opts ...Option) (s Sandbox, err error) {
 }
 
 // GetSandboxes retrieves all sandboxes associated with the team slug defined in the client.
+// The associated hot start pool is omitted unless WithHotStartPool() is provided.
 //
 // Returns:
 //   - []Sandbox: A list of sandboxes for the team.
@@ -196,12 +199,13 @@ func (c *Client) GetSandboxes(opts ...Option) (s []Sandbox, err error) {
 
 	var q sandboxesQuery
 	variables := map[string]interface{}{
-		"teamSlug":        graphql.String(c.TeamSlug),
-		"track_ids":       trackIds,
-		"invite_ids":      trackInviteIds,
-		"pool_ids":        poolIds,
-		"user_name_or_id": graphql.String(userNameOrId),
-		"state":           filters.states,
+		"teamSlug":            graphql.String(c.TeamSlug),
+		"track_ids":           trackIds,
+		"invite_ids":          trackInviteIds,
+		"pool_ids":            poolIds,
+		"user_name_or_id":     graphql.String(userNameOrId),
+		"state":               filters.states,
+		"includeHotStartPool": graphql.Boolean(filters.includeHotStartPool),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
