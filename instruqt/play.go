@@ -217,6 +217,7 @@ func (c *Client) GetPlays(from time.Time, to time.Time, take int, skip int, opts
 
 	// Prepare the variables map for the GraphQL query
 	variables := map[string]interface{}{
+		"includeChallenges":      graphql.Boolean(false), // Preserve the lightweight play-list query.
 		"teamSlug":               graphql.String(c.TeamSlug),
 		"from":                   from,
 		"to":                     to,
@@ -254,9 +255,10 @@ func (c *Client) GetPlayReportItem(playId string, opts ...Option) (*PlayReport, 
 
 	// Prepare the variables map for the GraphQL query
 	variables := map[string]interface{}{
-		"playID":   graphql.String(playId),
-		"teamSlug": graphql.String(c.TeamSlug),
-		"playType": filters.playType,
+		"includeChallenges": graphql.Boolean(false), // Challenges are loaded separately below.
+		"playID":            graphql.String(playId),
+		"teamSlug":          graphql.String(c.TeamSlug),
+		"playType":          filters.playType,
 	}
 
 	var q playItemQuery

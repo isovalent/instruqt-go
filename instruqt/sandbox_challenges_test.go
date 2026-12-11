@@ -156,3 +156,89 @@ func TestSandboxChallengeQueryErrorsAreReturned(t *testing.T) {
 		}
 	}
 }
+
+func TestSharedSandboxTrackQueriesPreserveChallengeLoading(t *testing.T) {
+	for _, method := range []string{"GetUserTrackById", "GetPlayReportItem", "GetPlays"} {
+		for _, include := range []bool{false, true} {
+			name := method + "/default"
+			if include {
+				name = method + "/WithChallenges"
+			}
+			t.Run(name, func(t *testing.T) {
+				calls := 0
+				transport := sandboxChallengeTransport(func(r *http.Request) (*http.Response, error) {
+					calls++
+					var request GraphQLRequest
+					if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+						t.Fatal(err)
+					}
+					var body string
+					if calls == 1 {
+						if request.Variables["includeChallenges"] != false || !strings.Contains(request.Query, "$includeChallenges:Boolean!") || !strings.Contains(request.Query, "challenges @include(if: $includeChallenges)") {
+							t.Fatal("shared track query must declare and disable nested challenge selection")
+						}
+						switch method {
+						case "GetUserTrackById":
+							body = `{"data":{"track":{"id":"track123"}}}`
+						case "GetPlayReportItem":
+							body = `{"data":{"playReportItem":{"track":{"id":"track123"}}}}`
+						case "GetPlays":
+							body = `{"data":{"playReports":{"items":[{"track":{"id":"track123"}}],"totalItems":1}}}`
+						}
+					} else if strings.Contains(request.Query, "challenges(trackID:") && request.Variables["trackId"] == "track123" {
+						body = `{"data":{"challenges":[{"id":"challenge123"}]}}`
+					} else if strings.Contains(request.Query, "challenge(userID:") && request.Variables["userId"] == "user123" && request.Variables["challengeId"] == "challenge123" {
+						body = `{"data":{"challenge":{"id":"challenge123","status":"started"}}}`
+					} else {
+						t.Fatalf("unexpected follow-up query: %s", request.Query)
+					}
+					return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}, nil
+				})
+				client := &Client{Context: context.Background(), GraphQLClient: graphql.NewClient("https://instruqt.invalid/graphql", &http.Client{Transport: transport})}
+				var opts []Option
+				if include {
+					opts = append(opts, WithChallenges())
+				}
+				var track SandboxTrack
+				var err error
+				switch method {
+				case "GetUserTrackById":
+					track, err = client.GetUserTrackById("user123", "track123", opts...)
+				case "GetPlayReportItem":
+					var report *PlayReport
+					report, err = client.GetPlayReportItem("play123", opts...)
+					if err == nil {
+						track = report.Track
+					}
+				case "GetPlays":
+					var reports []PlayReport
+					reports, _, err = client.GetPlays(time.Time{}, time.Time{}, 10, 0, opts...)
+					if err == nil && len(reports) == 1 {
+						track = reports[0].Track
+					}
+				}
+				if err != nil || track.Id != "track123" {
+					t.Fatalf("lookup failed: track=%q err=%v", track.Id, err)
+				}
+				wantCalls := 1
+				if include && method != "GetPlays" {
+					wantCalls = 2
+					if method == "GetUserTrackById" {
+						wantCalls = 3
+						if len(track.Challenges) != 1 || track.Challenges[0].Status != "started" {
+							t.Fatal("lost existing user-specific challenge status")
+						}
+					}
+					if len(track.Challenges) != 1 || track.Challenges[0].Id != "challenge123" {
+						t.Fatal("lost existing challenge loading")
+					}
+				} else if len(track.Challenges) != 0 {
+					t.Fatal("unexpected challenge loading")
+				}
+				if calls != wantCalls {
+					t.Fatalf("got %d requests, want %d", calls, wantCalls)
+				}
+			})
+		}
+	}
+}
