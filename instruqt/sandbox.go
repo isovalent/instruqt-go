@@ -130,6 +130,7 @@ func (c *Client) SetSandboxVariable(playID string, hostname string, key string, 
 
 // GetSandbox retrieves a sandbox by its ID.
 // The associated hot start pool is omitted unless WithHotStartPool() is provided.
+// WithChallenges() includes per-session challenge state in the same query.
 //
 // Returns:
 //   - Sandbox: The sandbox.
@@ -150,6 +151,7 @@ func (c *Client) GetSandbox(id string, opts ...Option) (s Sandbox, err error) {
 		"id":                  graphql.ID(id),
 		"teamSlug":            graphql.String(c.TeamSlug), // Pass teamSlug for User info
 		"includeHotStartPool": graphql.Boolean(filters.includeHotStartPool),
+		"includeChallenges":   graphql.Boolean(filters.includeChallenges),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
@@ -161,6 +163,7 @@ func (c *Client) GetSandbox(id string, opts ...Option) (s Sandbox, err error) {
 
 // GetSandboxes retrieves all sandboxes associated with the team slug defined in the client.
 // The associated hot start pool is omitted unless WithHotStartPool() is provided.
+// WithChallenges() includes per-session challenge state in the same query.
 //
 // Returns:
 //   - []Sandbox: A list of sandboxes for the team.
@@ -206,6 +209,7 @@ func (c *Client) GetSandboxes(opts ...Option) (s []Sandbox, err error) {
 		"user_name_or_id":     graphql.String(userNameOrId),
 		"state":               filters.states,
 		"includeHotStartPool": graphql.Boolean(filters.includeHotStartPool),
+		"includeChallenges":   graphql.Boolean(filters.includeChallenges),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {

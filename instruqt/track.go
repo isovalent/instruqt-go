@@ -105,7 +105,7 @@ type SandboxTrack struct {
 		TotalCount int
 		Nodes      []Review
 	} `graphql:"-"` /* Not queried */
-	Challenges  []Challenge `graphql:"-"` // A list of challenges associated with the sandbox track, not queried.
+	Challenges  []Challenge `graphql:"challenges @include(if: $includeChallenges)"` // Selected inline by sandbox queries and GetPlays with WithChallenges().
 	Status      string      // The current status of the sandbox track.
 	Started     time.Time   // The timestamp when the sandbox track was started.
 	Completed   time.Time   // The timestamp when the sandbox track was completed.
@@ -188,9 +188,10 @@ func (c *Client) GetUserTrackById(userId string, trackId string, opts ...Option)
 
 	var q sandboxTrackQuery
 	variables := map[string]interface{}{
-		"trackId":          graphql.String(trackId),
-		"userId":           graphql.String(userId),
-		"organizationSlug": graphql.String(c.TeamSlug),
+		"trackId":           graphql.String(trackId),
+		"userId":            graphql.String(userId),
+		"includeChallenges": graphql.Boolean(false), // Challenges are loaded separately below.
+		"organizationSlug":  graphql.String(c.TeamSlug),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {

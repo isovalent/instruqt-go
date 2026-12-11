@@ -29,7 +29,7 @@ type options struct {
 	// Options for GetReview
 	includePlay bool
 
-	// Options for GetTrack*
+	// Options for GetTrack*, GetSandbox and GetSandboxes
 	includeChallenges bool
 	includeReviews    bool
 
@@ -82,7 +82,7 @@ func WithPlay() Option {
 	}
 }
 
-// WithChallenges is a functional option to include challenges.
+// WithChallenges includes challenges in track, sandbox and play-report lookups.
 // Example usage: GetTrackById("tracKID", WithChallenges())
 func WithChallenges() Option {
 	return func(opts *options) {

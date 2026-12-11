@@ -1,0 +1,1 @@
+query ($teamSlug:String!$trackId:String!){challenges(trackID: $trackId, teamSlug: $teamSlug){id,slug,title,teaser,type,index,status,track{id},attempts{message,timestamp}}}
