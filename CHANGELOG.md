@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- `GetSandbox(..., WithChallenges())` and `GetSandboxes(WithChallenges())` now
+  populate per-session challenge state in their original GraphQL request.
+  Challenges remain omitted by default, and enabling them does not enable hot
+  start pool details. List queries do not make per-sandbox follow-up requests.
+
 ### Breaking changes
 
 - `GetSandbox()` and `GetSandboxes()` no longer request `hot_start_pool` by

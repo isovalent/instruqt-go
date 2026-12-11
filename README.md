@@ -70,6 +70,23 @@ sandboxes, err := client.GetSandboxes(
 
 This is a breaking change from the previous default. See [the release notes](CHANGELOG.md).
 
+## Sandbox challenge state
+
+Both sandbox methods omit challenges by default. Opt in with `WithChallenges()`
+to retrieve per-session challenge status in the same request:
+
+```go
+sandbox, err := client.GetSandbox(sandboxID, instruqt.WithChallenges())
+sandboxes, err := client.GetSandboxes(
+    instruqt.WithStates(instruqt.SandboxStateActive),
+    instruqt.WithChallenges(),
+)
+```
+
+This does not enable hot start pool details; add `WithHotStartPool()` separately
+when those are needed. No per-sandbox follow-up requests are made for list
+queries. Use `client.WithContext(ctx)` to bound or cancel the request.
+
 ## Contributing
 
 We welcome contributions! Please follow these steps to contribute:

@@ -100,7 +100,7 @@ func TestGetSandbox(t *testing.T) {
 	// Set up the mock to return the expected sandbox data
 	mockClient.On("Query", mock.Anything, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
 		query := args.Get(1).(*sandboxQuery)
-		query.Sandbox = expectedSandbox
+		query.Sandbox = sandboxQueryFixture(expectedSandbox)
 	}).Return(nil)
 
 	// Call the GetSandbox method
@@ -149,9 +149,9 @@ func TestGetSandboxes(t *testing.T) {
 
 	queryResult := sandboxesQuery{
 		Sandboxes: struct {
-			Nodes []Sandbox
+			Nodes []sandboxQueryNode
 		}{
-			Nodes: expectedSandboxes,
+			Nodes: []sandboxQueryNode{sandboxQueryFixture(expectedSandboxes[0]), sandboxQueryFixture(expectedSandboxes[1])},
 		},
 	}
 
@@ -226,4 +226,10 @@ func TestGetSandboxes_Error(t *testing.T) {
 	assert.Empty(t, sandboxes)
 	assert.Contains(t, err.Error(), "graphql error")
 	mockClient.AssertExpectations(t)
+}
+
+func sandboxQueryFixture(s Sandbox) sandboxQueryNode {
+	return sandboxQueryNode{Id: s.Id, Last_Activity_At: s.Last_Activity_At, State: s.State,
+		Track:  sandboxTrackQueryNode{SandboxTrack: s.Track, Challenges: s.Track.Challenges},
+		Invite: s.Invite, User: s.User, Hot_Start_Pool: s.Hot_Start_Pool}
 }

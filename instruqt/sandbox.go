@@ -39,7 +39,7 @@ type SandboxVar struct {
 
 // sandboxQuery represents the GraphQL query structure for a single sandbox by its ID
 type sandboxQuery struct {
-	Sandbox Sandbox `graphql:"sandbox(ID: $id)"`
+	Sandbox sandboxQueryNode `graphql:"sandbox(ID: $id)"`
 }
 
 // SandboxState defines the possible states of a sandbox.
@@ -61,7 +61,7 @@ const (
 // associated with a specific team.
 type sandboxesQuery struct {
 	Sandboxes struct {
-		Nodes []Sandbox // A list of sandboxes retrieved by the query.
+		Nodes []sandboxQueryNode // A list of sandboxes retrieved by the query.
 	} `graphql:"sandboxes(teamSlug: $teamSlug, filter: {track_ids: $track_ids, invite_ids: $invite_ids, pool_ids: $pool_ids, user_name_or_id: $user_name_or_id, state: $state})"`
 }
 
@@ -75,6 +75,30 @@ type Sandbox struct {
 	Invite           TrackInvite   // The invite details associated with the sandbox.
 	User             User          // The user running the sandbox.
 	Hot_Start_Pool   *HotStartPool `graphql:"hot_start_pool @include(if: $includeHotStartPool)"` // The hot start pool associated with the sandbox; queried with WithHotStartPool().
+}
+
+// Sandbox-specific query projections keep the optional challenge selection out
+// of SandboxTrack, which is also used by unrelated track and play queries.
+type sandboxTrackQueryNode struct {
+	SandboxTrack
+	Challenges []Challenge `graphql:"challenges @include(if: $includeChallenges)"`
+}
+
+type sandboxQueryNode struct {
+	Id               string
+	Last_Activity_At time.Time
+	State            string
+	Track            sandboxTrackQueryNode
+	Invite           TrackInvite
+	User             User
+	Hot_Start_Pool   *HotStartPool `graphql:"hot_start_pool @include(if: $includeHotStartPool)"`
+}
+
+func (node sandboxQueryNode) sandbox() Sandbox {
+	track := node.Track.SandboxTrack
+	track.Challenges = node.Track.Challenges
+	return Sandbox{Id: node.Id, Last_Activity_At: node.Last_Activity_At, State: node.State,
+		Track: track, Invite: node.Invite, User: node.User, Hot_Start_Pool: node.Hot_Start_Pool}
 }
 
 // GetSandboxVariable retrieves a specific variable from a sandbox environment
@@ -130,6 +154,7 @@ func (c *Client) SetSandboxVariable(playID string, hostname string, key string, 
 
 // GetSandbox retrieves a sandbox by its ID.
 // The associated hot start pool is omitted unless WithHotStartPool() is provided.
+// WithChallenges() includes per-session challenge state in the same query.
 //
 // Returns:
 //   - Sandbox: The sandbox.
@@ -150,17 +175,19 @@ func (c *Client) GetSandbox(id string, opts ...Option) (s Sandbox, err error) {
 		"id":                  graphql.ID(id),
 		"teamSlug":            graphql.String(c.TeamSlug), // Pass teamSlug for User info
 		"includeHotStartPool": graphql.Boolean(filters.includeHotStartPool),
+		"includeChallenges":   graphql.Boolean(filters.includeChallenges),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
 		return s, err
 	}
 
-	return q.Sandbox, nil
+	return q.Sandbox.sandbox(), nil
 }
 
 // GetSandboxes retrieves all sandboxes associated with the team slug defined in the client.
 // The associated hot start pool is omitted unless WithHotStartPool() is provided.
+// WithChallenges() includes per-session challenge state in the same query.
 //
 // Returns:
 //   - []Sandbox: A list of sandboxes for the team.
@@ -206,13 +233,21 @@ func (c *Client) GetSandboxes(opts ...Option) (s []Sandbox, err error) {
 		"user_name_or_id":     graphql.String(userNameOrId),
 		"state":               filters.states,
 		"includeHotStartPool": graphql.Boolean(filters.includeHotStartPool),
+		"includeChallenges":   graphql.Boolean(filters.includeChallenges),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
 		return s, err
 	}
 
-	return q.Sandboxes.Nodes, nil
+	var sandboxes []Sandbox
+	if q.Sandboxes.Nodes != nil {
+		sandboxes = make([]Sandbox, len(q.Sandboxes.Nodes))
+	}
+	for i, node := range q.Sandboxes.Nodes {
+		sandboxes[i] = node.sandbox()
+	}
+	return sandboxes, nil
 }
 
 // stopSandboxMutation represents the GraphQL mutation to stop a sandbox.
