@@ -167,7 +167,7 @@ func TestGetSandboxes(t *testing.T) {
 	mockClient.AssertExpectations(t)
 }
 
-func TestGetSandboxesHotStartPoolSelection(t *testing.T) {
+func TestSandboxHotStartPoolSelection(t *testing.T) {
 	tests := []struct {
 		name                string
 		options             []Option
@@ -184,24 +184,31 @@ func TestGetSandboxesHotStartPoolSelection(t *testing.T) {
 		},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			mockClient := new(MockGraphQLClient)
-			client := &Client{GraphQLClient: mockClient}
-			var request GraphQLRequest
+	for _, method := range []string{"GetSandbox", "GetSandboxes"} {
+		for _, tt := range tests {
+			t.Run(method+"/"+tt.name, func(t *testing.T) {
+				mockClient := new(MockGraphQLClient)
+				client := &Client{GraphQLClient: mockClient}
+				var request GraphQLRequest
 
-			mockClient.On("Query", mock.Anything, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
-				request = captureGraphQLRequest(t, args)
-			}).Return(nil)
+				mockClient.On("Query", mock.Anything, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+					request = captureGraphQLRequest(t, args)
+				}).Return(nil)
 
-			_, err := client.GetSandboxes(tt.options...)
+				var err error
+				if method == "GetSandbox" {
+					_, err = client.GetSandbox("sandbox-123", tt.options...)
+				} else {
+					_, err = client.GetSandboxes(tt.options...)
+				}
 
-			assert.NoError(t, err)
-			assert.Equal(t, graphql.Boolean(tt.includeHotStartPool), request.Variables["includeHotStartPool"])
-			assert.Contains(t, request.Query, "hot_start_pool @include(if: $includeHotStartPool)")
-			assert.Contains(t, request.Query, "$includeHotStartPool:Boolean!")
-			mockClient.AssertExpectations(t)
-		})
+				assert.NoError(t, err)
+				assert.Equal(t, graphql.Boolean(tt.includeHotStartPool), request.Variables["includeHotStartPool"])
+				assert.Contains(t, request.Query, "hot_start_pool @include(if: $includeHotStartPool)")
+				assert.Contains(t, request.Query, "$includeHotStartPool:Boolean!")
+				mockClient.AssertExpectations(t)
+			})
+		}
 	}
 }
 

@@ -50,7 +50,7 @@ type options struct {
 	customParameterFilters []CustomParameterFilter
 	ordering               *Ordering
 
-	// Options for GetSandboxes
+	// Options for sandbox queries
 	states              []SandboxState
 	poolIDs             []string
 	includeHotStartPool bool

@@ -54,6 +54,22 @@ func main() {
 }
 ```
 
+## Sandbox hot start pool details
+
+`GetSandbox()` and `GetSandboxes()` omit `hot_start_pool` by default. This avoids
+fetching the nested pool data when only sandbox or participant details are needed.
+To populate `Sandbox.Hot_Start_Pool`, explicitly opt in:
+
+```go
+sandbox, err := client.GetSandbox(sandboxID, instruqt.WithHotStartPool())
+sandboxes, err := client.GetSandboxes(
+    instruqt.WithStates(instruqt.SandboxStateActive),
+    instruqt.WithHotStartPool(),
+)
+```
+
+This is a breaking change from the previous default. See [the release notes](CHANGELOG.md).
+
 ## Contributing
 
 We welcome contributions! Please follow these steps to contribute:

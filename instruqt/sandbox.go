@@ -129,6 +129,7 @@ func (c *Client) SetSandboxVariable(playID string, hostname string, key string, 
 }
 
 // GetSandbox retrieves a sandbox by its ID.
+// The associated hot start pool is omitted unless WithHotStartPool() is provided.
 //
 // Returns:
 //   - Sandbox: The sandbox.
@@ -148,7 +149,7 @@ func (c *Client) GetSandbox(id string, opts ...Option) (s Sandbox, err error) {
 	variables := map[string]interface{}{
 		"id":                  graphql.ID(id),
 		"teamSlug":            graphql.String(c.TeamSlug), // Pass teamSlug for User info
-		"includeHotStartPool": graphql.Boolean(true),      // Preserve GetSandbox's existing full result by default.
+		"includeHotStartPool": graphql.Boolean(filters.includeHotStartPool),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
