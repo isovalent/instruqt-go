@@ -70,10 +70,10 @@ sandboxes, err := client.GetSandboxes(
 
 This is a breaking change from the previous default. See [the release notes](CHANGELOG.md).
 
-## Sandbox challenge state
+## Sandbox and play report challenges
 
-Both sandbox methods omit challenges by default. Opt in with `WithChallenges()`
-to retrieve per-session challenge status in the same request:
+Sandbox queries and `GetPlays()` omit challenges by default. Opt in with
+`WithChallenges()` to retrieve challenge state in the same request:
 
 ```go
 sandbox, err := client.GetSandbox(sandboxID, instruqt.WithChallenges())
@@ -81,7 +81,11 @@ sandboxes, err := client.GetSandboxes(
     instruqt.WithStates(instruqt.SandboxStateActive),
     instruqt.WithChallenges(),
 )
+plays, total, err := client.GetPlays(from, to, 20, 0, instruqt.WithChallenges())
 ```
+
+`GetPlays()` populates `Track.Challenges` for each returned report without
+per-report follow-up requests.
 
 This does not enable hot start pool details; add `WithHotStartPool()` separately
 when those are needed. No per-sandbox follow-up requests are made for list

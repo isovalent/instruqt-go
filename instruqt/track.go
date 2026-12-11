@@ -105,7 +105,7 @@ type SandboxTrack struct {
 		TotalCount int
 		Nodes      []Review
 	} `graphql:"-"` /* Not queried */
-	Challenges  []Challenge `graphql:"challenges @include(if: $includeChallenges)"` // Included by sandbox queries with WithChallenges().
+	Challenges  []Challenge `graphql:"challenges @include(if: $includeChallenges)"` // Selected inline by sandbox queries and GetPlays with WithChallenges().
 	Status      string      // The current status of the sandbox track.
 	Started     time.Time   // The timestamp when the sandbox track was started.
 	Completed   time.Time   // The timestamp when the sandbox track was completed.

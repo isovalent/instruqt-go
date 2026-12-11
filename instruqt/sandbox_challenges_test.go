@@ -157,7 +157,7 @@ func TestSandboxChallengeQueryErrorsAreReturned(t *testing.T) {
 	}
 }
 
-func TestSharedSandboxTrackQueriesPreserveChallengeLoading(t *testing.T) {
+func TestSharedSandboxTrackQueryChallengeLoading(t *testing.T) {
 	for _, method := range []string{"GetUserTrackById", "GetPlayReportItem", "GetPlays"} {
 		for _, include := range []bool{false, true} {
 			name := method + "/default"
@@ -174,8 +174,9 @@ func TestSharedSandboxTrackQueriesPreserveChallengeLoading(t *testing.T) {
 					}
 					var body string
 					if calls == 1 {
-						if request.Variables["includeChallenges"] != false || !strings.Contains(request.Query, "$includeChallenges:Boolean!") || !strings.Contains(request.Query, "challenges @include(if: $includeChallenges)") {
-							t.Fatal("shared track query must declare and disable nested challenge selection")
+						wantNested := include && method == "GetPlays"
+						if request.Variables["includeChallenges"] != wantNested || !strings.Contains(request.Query, "$includeChallenges:Boolean!") || !strings.Contains(request.Query, "challenges @include(if: $includeChallenges)") {
+							t.Fatal("incorrect nested challenge selection")
 						}
 						switch method {
 						case "GetUserTrackById":
@@ -183,7 +184,10 @@ func TestSharedSandboxTrackQueriesPreserveChallengeLoading(t *testing.T) {
 						case "GetPlayReportItem":
 							body = `{"data":{"playReportItem":{"track":{"id":"track123"}}}}`
 						case "GetPlays":
-							body = `{"data":{"playReports":{"items":[{"track":{"id":"track123"}}],"totalItems":1}}}`
+							body = `{"data":{"playReports":{"items":[{"id":"play123","track":{"id":"track123"}},{"id":"play456","track":{"id":"track123"}}],"totalItems":2}}}`
+							if include {
+								body = `{"data":{"playReports":{"items":[{"id":"play123","track":{"id":"track123","challenges":[{"id":"challenge123","status":"started"}]}},{"id":"play456","track":{"id":"track123","challenges":[{"id":"challenge123","status":"completed"}]}}],"totalItems":2}}}`
+							}
 						}
 					} else if strings.Contains(request.Query, "challenges(trackID:") && request.Variables["trackId"] == "track123" {
 						body = `{"data":{"challenges":[{"id":"challenge123"}]}}`
@@ -212,17 +216,31 @@ func TestSharedSandboxTrackQueriesPreserveChallengeLoading(t *testing.T) {
 					}
 				case "GetPlays":
 					var reports []PlayReport
-					reports, _, err = client.GetPlays(time.Time{}, time.Time{}, 10, 0, opts...)
-					if err == nil && len(reports) == 1 {
+					var total int
+					reports, total, err = client.GetPlays(time.Time{}, time.Time{}, 10, 0, opts...)
+					if err == nil {
+						if len(reports) != 2 || total != 2 || reports[0].Id != "play123" || reports[1].Id != "play456" {
+							t.Fatal("lost play reports or pagination total")
+						}
 						track = reports[0].Track
+						if include {
+							other := reports[1].Track.Challenges
+							if len(track.Challenges) != 1 || track.Challenges[0].Status != "started" || len(other) != 1 || other[0].Status != "completed" {
+								t.Fatal("lost per-report challenge statuses")
+							}
+						} else if len(reports[1].Track.Challenges) != 0 {
+							t.Fatal("unexpected challenges in second report")
+						}
 					}
 				}
 				if err != nil || track.Id != "track123" {
 					t.Fatalf("lookup failed: track=%q err=%v", track.Id, err)
 				}
 				wantCalls := 1
-				if include && method != "GetPlays" {
-					wantCalls = 2
+				if include {
+					if method != "GetPlays" {
+						wantCalls = 2
+					}
 					if method == "GetUserTrackById" {
 						wantCalls = 3
 						if len(track.Challenges) != 1 || track.Challenges[0].Status != "started" {
@@ -230,7 +248,7 @@ func TestSharedSandboxTrackQueriesPreserveChallengeLoading(t *testing.T) {
 						}
 					}
 					if len(track.Challenges) != 1 || track.Challenges[0].Id != "challenge123" {
-						t.Fatal("lost existing challenge loading")
+						t.Fatal("lost requested challenge loading")
 					}
 				} else if len(track.Challenges) != 0 {
 					t.Fatal("unexpected challenge loading")

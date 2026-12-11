@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	graphql "github.com/hasura/go-graphql-client"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
@@ -89,6 +90,9 @@ func TestGeneratedSandboxTrackQueries(t *testing.T) {
 				mockClient.On("Query", mock.Anything, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
 					request := captureGraphQLRequest(t, args)
 					assertGraphQLQueryGolden(t, method.name, request.Query)
+					if method.name == "GetPlays" {
+						require.Equal(t, graphql.Boolean(variant.name == "challenges"), request.Variables["includeChallenges"])
+					}
 				}).Return(captured).Once()
 				require.ErrorIs(t, method.call(client, variant.opts...), captured)
 				mockClient.AssertExpectations(t)

@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- `GetPlays(..., WithChallenges())` now populates `Track.Challenges` for each
+  returned play report in the original GraphQL request. Challenges remain
+  omitted by default, with no per-report follow-up requests.
+
 - `GetSandbox(..., WithChallenges())` and `GetSandboxes(WithChallenges())` now
   populate per-session challenge state in their original GraphQL request.
   Challenges remain omitted by default, and enabling them does not enable hot
