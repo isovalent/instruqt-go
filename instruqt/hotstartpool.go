@@ -82,6 +82,17 @@ type HotStartPool struct {
 	Tracks      []HotStartPoolTrackEdge       // Tracks status for the hotstart pool.
 }
 
+// HotStartPoolSummary contains the top-level fields for a hot start pool,
+// without resolving its track and config relationships.
+type HotStartPoolSummary struct {
+	Id        string
+	Name      string
+	Size      int
+	Starts_at *time.Time
+	Ends_at   *time.Time
+	Status    HotStartStatus
+}
+
 type hotStartPoolConnection struct {
 	Nodes      []hotStartPoolQueryNode
 	TotalCount int
@@ -140,6 +151,23 @@ type hotStartPoolsAfterPageQuery struct {
 	HotStartPools hotStartPoolConnection `graphql:"hotStartPools(organizationSlug: $organizationSlug, teamSlug: $teamSlug, paging: {First: $first, After: $after})"`
 }
 
+type hotStartPoolSummaryConnection struct {
+	Nodes      []HotStartPoolSummary
+	TotalCount int
+	PageInfo   struct {
+		EndCursor   string
+		HasNextPage bool
+	}
+}
+
+type hotStartPoolSummariesFirstPageQuery struct {
+	HotStartPools hotStartPoolSummaryConnection `graphql:"hotStartPools(organizationSlug: $organizationSlug, teamSlug: $teamSlug, paging: {First: $first})"`
+}
+
+type hotStartPoolSummariesAfterPageQuery struct {
+	HotStartPools hotStartPoolSummaryConnection `graphql:"hotStartPools(organizationSlug: $organizationSlug, teamSlug: $teamSlug, paging: {First: $first, After: $after})"`
+}
+
 // GetHotStartPools retrieves a page of hot start pools for the client's
 // organization and team. The returned cursor is used to request subsequent
 // pages from the connection.
@@ -167,6 +195,36 @@ func (c *Client) GetHotStartPools(first int, after string) ([]HotStartPool, int,
 		return nil, 0, "", false, fmt.Errorf("GraphQL query failed: %w", err)
 	}
 	return convertHotStartPools(q.HotStartPools.Nodes), q.HotStartPools.TotalCount, q.HotStartPools.PageInfo.EndCursor, q.HotStartPools.PageInfo.HasNextPage, nil
+}
+
+// GetHotStartPoolSummaries retrieves a page of hot start pools without
+// resolving their track or config relationships. This is useful for inventory
+// checks that need only pool-level metadata and should remain resilient to
+// stale or missing related entities.
+func (c *Client) GetHotStartPoolSummaries(first int, after string) ([]HotStartPoolSummary, int, string, bool, error) {
+	if first <= 0 {
+		first = 100
+	}
+
+	variables := map[string]interface{}{
+		"organizationSlug": graphql.String(c.TeamSlug),
+		"teamSlug":         graphql.String(c.TeamSlug),
+		"first":            graphql.Int(first),
+	}
+	if after == "" {
+		var q hotStartPoolSummariesFirstPageQuery
+		if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
+			return nil, 0, "", false, fmt.Errorf("GraphQL query failed: %w", err)
+		}
+		return q.HotStartPools.Nodes, q.HotStartPools.TotalCount, q.HotStartPools.PageInfo.EndCursor, q.HotStartPools.PageInfo.HasNextPage, nil
+	}
+
+	variables["after"] = graphql.String(after)
+	var q hotStartPoolSummariesAfterPageQuery
+	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
+		return nil, 0, "", false, fmt.Errorf("GraphQL query failed: %w", err)
+	}
+	return q.HotStartPools.Nodes, q.HotStartPools.TotalCount, q.HotStartPools.PageInfo.EndCursor, q.HotStartPools.PageInfo.HasNextPage, nil
 }
 
 func convertHotStartPools(nodes []hotStartPoolQueryNode) []HotStartPool {
