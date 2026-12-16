@@ -103,6 +103,29 @@ plays, total, err := client.GetPlays(from, to, 100, 0, instruqt.WithUser())
 `WithUserIDs()` filters which plays are returned; it does not include their
 user objects. `GetPlayReportItem()` continues to include its user object.
 
+## Team statistics
+
+`GetTeamStatistics` returns team-wide started, completed and restarted totals
+for a period in one request, with no paging. It is much cheaper than counting
+`GetPlays` results.
+
+```go
+stats, err := client.GetTeamStatistics(start, end,
+    instruqt.WithTrackIDs("track1", "track2"), // optional: only these tracks
+    instruqt.WithFilterDevelopers(),           // optional: leave out team developers
+    instruqt.WithTrackStatistics(),            // optional: per-track totals
+)
+```
+
+Instruqt counts sessions that ended within the period, so sessions still
+running are not included. Totals can be lower than `GetPlays` counts, which
+include developer plays and sessions whose sandbox never started.
+
+`WithTrackStatistics()` adds per-track totals (`TrackStatistics`, with each
+track's ID and slug) in the same request. Instruqt runs extra queries for every
+track when they are selected, so they are opt-in; only the totals are selected,
+never series, challenges or happiness.
+
 ## Contributing
 
 We welcome contributions! Please follow these steps to contribute:
