@@ -57,7 +57,8 @@ type options struct {
 	includeHotStartPool bool
 
 	// Options for GetTeamStatistics
-	filterDevelopers bool
+	filterDevelopers       bool
+	includeTrackStatistics bool
 }
 
 // WithUserDetails associates user details with a generated one-time play token.
@@ -249,5 +250,15 @@ func WithOrdering(orderBy OrderBy, direction Direction) Option {
 func WithFilterDevelopers() Option {
 	return func(opts *options) {
 		opts.filterDevelopers = true
+	}
+}
+
+// WithTrackStatistics includes per-track totals in GetTeamStatistics results,
+// in the same request. Instruqt runs extra queries for every track, so limit
+// the tracks with WithTrackIDs.
+// Usage: GetTeamStatistics(start, end, WithTrackIDs(ids...), WithTrackStatistics())
+func WithTrackStatistics() Option {
+	return func(opts *options) {
+		opts.includeTrackStatistics = true
 	}
 }
