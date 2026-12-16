@@ -24,12 +24,12 @@ func TestGetTeamStatistics(t *testing.T) {
 	}{
 		{
 			name:  "defaults",
-			query: `query ($end:Time!$filterDevelopers:Boolean!$start:Time!$teamSlug:String!){teamStatistics(teamSlug: $teamSlug, start: $start, end: $end, filterDevelopers: $filterDevelopers){started_total,completed_total,restarted_total}}`,
+			query: `query ($end:Time!$filterDevelopers:Boolean!$start:Time!$teamSlug:String!$trackIDs:[String!]){teamStatistics(teamSlug: $teamSlug, trackIDs: $trackIDs, start: $start, end: $end, filterDevelopers: $filterDevelopers){started_total,completed_total,restarted_total}}`,
 		},
 		{
 			name:     "tracks and developers filtered",
 			opts:     []Option{WithTrackIDs("t1", "t2"), WithFilterDevelopers()},
-			query:    `query ($end:Time!$filterDevelopers:Boolean!$start:Time!$teamSlug:String!$trackIDs:[String!]!){teamStatistics(teamSlug: $teamSlug, trackIDs: $trackIDs, start: $start, end: $end, filterDevelopers: $filterDevelopers){started_total,completed_total,restarted_total}}`,
+			query:    `query ($end:Time!$filterDevelopers:Boolean!$start:Time!$teamSlug:String!$trackIDs:[String!]){teamStatistics(teamSlug: $teamSlug, trackIDs: $trackIDs, start: $start, end: $end, filterDevelopers: $filterDevelopers){started_total,completed_total,restarted_total}}`,
 			filter:   true,
 			trackIDs: []graphql.String{"t1", "t2"},
 		},
@@ -41,12 +41,8 @@ func TestGetTeamStatistics(t *testing.T) {
 			var req GraphQLRequest
 			mockClient.On("Query", mock.Anything, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
 				req = captureGraphQLRequest(t, args)
-				switch q := args.Get(1).(type) {
-				case *teamStatisticsQuery:
-					q.TeamStatistics = TeamStatistics{StartedTotal: 10, CompletedTotal: 4, RestartedTotal: 1}
-				case *teamStatisticsByTracksQuery:
-					q.TeamStatistics = TeamStatistics{StartedTotal: 10, CompletedTotal: 4, RestartedTotal: 1}
-				}
+				q := args.Get(1).(*teamStatisticsQuery)
+				q.TeamStatistics = TeamStatistics{StartedTotal: 10, CompletedTotal: 4, RestartedTotal: 1}
 			}).Return(nil)
 
 			stats, err := client.GetTeamStatistics(start, end, tt.opts...)
@@ -58,10 +54,12 @@ func TestGetTeamStatistics(t *testing.T) {
 			assert.Equal(t, start, req.Variables["start"])
 			assert.Equal(t, end, req.Variables["end"])
 			assert.Equal(t, graphql.Boolean(tt.filter), req.Variables["filterDevelopers"])
+			trackIDs := req.Variables["trackIDs"].(*[]graphql.String)
 			if tt.trackIDs == nil {
-				assert.NotContains(t, req.Variables, "trackIDs")
+				assert.Nil(t, trackIDs, "no track filter must be sent as null")
 			} else {
-				assert.Equal(t, tt.trackIDs, req.Variables["trackIDs"])
+				require.NotNil(t, trackIDs)
+				assert.Equal(t, tt.trackIDs, *trackIDs)
 			}
 		})
 	}

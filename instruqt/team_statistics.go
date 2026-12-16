@@ -33,13 +33,10 @@ type TeamStatistics struct {
 
 // Only top-level totals are selected. Instruqt asked us not to select
 // track_statistics: it runs extra queries for every track.
+//
+// trackIDs is declared nullable ([String!], from a pointer) so that a nil
+// value sends null, which means no track filter.
 type teamStatisticsQuery struct {
-	TeamStatistics TeamStatistics `graphql:"teamStatistics(teamSlug: $teamSlug, start: $start, end: $end, filterDevelopers: $filterDevelopers)"`
-}
-
-// trackIDs is nullable in the schema; an empty list is not the same as no
-// filter, so it is only sent when track IDs are given.
-type teamStatisticsByTracksQuery struct {
 	TeamStatistics TeamStatistics `graphql:"teamStatistics(teamSlug: $teamSlug, trackIDs: $trackIDs, start: $start, end: $end, filterDevelopers: $filterDevelopers)"`
 }
 
@@ -55,28 +52,24 @@ func (c *Client) GetTeamStatistics(start, end time.Time, opts ...Option) (TeamSt
 		opt(options)
 	}
 
+	var trackIDs *[]graphql.String
+	if len(options.trackIDs) > 0 {
+		ids := make([]graphql.String, 0, len(options.trackIDs))
+		for _, id := range options.trackIDs {
+			ids = append(ids, graphql.String(id))
+		}
+		trackIDs = &ids
+	}
+
 	variables := map[string]interface{}{
 		"teamSlug":         graphql.String(c.TeamSlug),
+		"trackIDs":         trackIDs,
 		"start":            start,
 		"end":              end,
 		"filterDevelopers": graphql.Boolean(options.filterDevelopers),
 	}
 
-	if len(options.trackIDs) == 0 {
-		var q teamStatisticsQuery
-		if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
-			return TeamStatistics{}, fmt.Errorf("failed to retrieve team statistics: %w", err)
-		}
-		return q.TeamStatistics, nil
-	}
-
-	trackIDs := make([]graphql.String, 0, len(options.trackIDs))
-	for _, id := range options.trackIDs {
-		trackIDs = append(trackIDs, graphql.String(id))
-	}
-	variables["trackIDs"] = trackIDs
-
-	var q teamStatisticsByTracksQuery
+	var q teamStatisticsQuery
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
 		return TeamStatistics{}, fmt.Errorf("failed to retrieve team statistics: %w", err)
 	}
