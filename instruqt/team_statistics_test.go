@@ -20,26 +20,18 @@ func TestGetTeamStatistics(t *testing.T) {
 		opts     []Option
 		query    string
 		filter   bool
-		perTrack bool
 		trackIDs []graphql.String
 	}{
 		{
 			name:  "defaults",
-			query: `query ($end:Time!$filterDevelopers:Boolean!$includeTrackStatistics:Boolean!$start:Time!$teamSlug:String!$trackIDs:[String!]){teamStatistics(teamSlug: $teamSlug, trackIDs: $trackIDs, start: $start, end: $end, filterDevelopers: $filterDevelopers){started_total,completed_total,restarted_total,track_statistics @include(if: $includeTrackStatistics){track{id,slug},started_total,completed_total,restarted_total}}}`,
+			query: `query ($end:Time!$filterDevelopers:Boolean!$start:Time!$teamSlug:String!$trackIDs:[String!]){teamStatistics(teamSlug: $teamSlug, trackIDs: $trackIDs, start: $start, end: $end, filterDevelopers: $filterDevelopers){started_total,completed_total,restarted_total}}`,
 		},
 		{
 			name:     "tracks and developers filtered",
 			opts:     []Option{WithTrackIDs("t1", "t2"), WithFilterDevelopers()},
-			query:    `query ($end:Time!$filterDevelopers:Boolean!$includeTrackStatistics:Boolean!$start:Time!$teamSlug:String!$trackIDs:[String!]){teamStatistics(teamSlug: $teamSlug, trackIDs: $trackIDs, start: $start, end: $end, filterDevelopers: $filterDevelopers){started_total,completed_total,restarted_total,track_statistics @include(if: $includeTrackStatistics){track{id,slug},started_total,completed_total,restarted_total}}}`,
+			query:    `query ($end:Time!$filterDevelopers:Boolean!$start:Time!$teamSlug:String!$trackIDs:[String!]){teamStatistics(teamSlug: $teamSlug, trackIDs: $trackIDs, start: $start, end: $end, filterDevelopers: $filterDevelopers){started_total,completed_total,restarted_total}}`,
 			filter:   true,
 			trackIDs: []graphql.String{"t1", "t2"},
-		},
-		{
-			name:     "track statistics",
-			opts:     []Option{WithTrackIDs("t1"), WithTrackStatistics()},
-			query:    `query ($end:Time!$filterDevelopers:Boolean!$includeTrackStatistics:Boolean!$start:Time!$teamSlug:String!$trackIDs:[String!]){teamStatistics(teamSlug: $teamSlug, trackIDs: $trackIDs, start: $start, end: $end, filterDevelopers: $filterDevelopers){started_total,completed_total,restarted_total,track_statistics @include(if: $includeTrackStatistics){track{id,slug},started_total,completed_total,restarted_total}}}`,
-			perTrack: true,
-			trackIDs: []graphql.String{"t1"},
 		},
 	}
 	for _, tt := range tests {
@@ -57,7 +49,7 @@ func TestGetTeamStatistics(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, TeamStatistics{StartedTotal: 10, CompletedTotal: 4, RestartedTotal: 1}, stats)
 			assert.Equal(t, tt.query, req.Query)
-			assert.Equal(t, graphql.Boolean(tt.perTrack), req.Variables["includeTrackStatistics"])
+			assert.NotContains(t, req.Query, "track_statistics")
 			assert.Equal(t, graphql.String("isovalent"), req.Variables["teamSlug"])
 			assert.Equal(t, start, req.Variables["start"])
 			assert.Equal(t, end, req.Variables["end"])

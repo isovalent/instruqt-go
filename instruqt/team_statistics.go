@@ -29,26 +29,10 @@ type TeamStatistics struct {
 	StartedTotal   int `graphql:"started_total"`
 	CompletedTotal int `graphql:"completed_total"`
 	RestartedTotal int `graphql:"restarted_total"`
-
-	// TrackStatistics is only populated with WithTrackStatistics().
-	TrackStatistics []TrackStatistics `graphql:"track_statistics @include(if: $includeTrackStatistics)"`
 }
 
-// TrackStatistics holds per-track totals within TeamStatistics. Only the
-// track identity and totals are selected; series, challenges and happiness
-// are left out.
-type TrackStatistics struct {
-	Track struct {
-		Id   string
-		Slug string
-	}
-	StartedTotal   int `graphql:"started_total"`
-	CompletedTotal int `graphql:"completed_total"`
-	RestartedTotal int `graphql:"restarted_total"`
-}
-
-// track_statistics is opt-in: Instruqt runs extra queries for every track
-// when it is selected.
+// Only top-level totals are selected. Instruqt asked us not to select
+// track_statistics: it runs extra queries for every track.
 //
 // trackIDs is declared nullable ([String!], from a pointer) so that a nil
 // value sends null, which means no track filter.
@@ -62,8 +46,6 @@ type teamStatisticsQuery struct {
 // Options:
 //   - WithTrackIDs: count only the given tracks.
 //   - WithFilterDevelopers: leave out plays by the team's own developers.
-//   - WithTrackStatistics: also return per-track totals, in the same request.
-//     This is slower on Instruqt's side, so combine it with WithTrackIDs.
 func (c *Client) GetTeamStatistics(start, end time.Time, opts ...Option) (TeamStatistics, error) {
 	options := &options{}
 	for _, opt := range opts {
@@ -85,8 +67,6 @@ func (c *Client) GetTeamStatistics(start, end time.Time, opts ...Option) (TeamSt
 		"start":            start,
 		"end":              end,
 		"filterDevelopers": graphql.Boolean(options.filterDevelopers),
-
-		"includeTrackStatistics": graphql.Boolean(options.includeTrackStatistics),
 	}
 
 	var q teamStatisticsQuery
