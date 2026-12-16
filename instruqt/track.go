@@ -67,9 +67,9 @@ type Track struct {
 	CreatedAt   time.Time // Timestamp of when track was created.
 	DeletedAt   time.Time // Timestamp of when track was deleted.
 	Last_Update time.Time // Timestamp of when track has been last updated.
-	Statistics  struct {  // Statistics about the track.
+	Statistics  struct {  // Statistics about the track, queried with WithStatistics().
 		Average_review_score float32 // The average review score of the track.
-	}
+	} `graphql:"statistics @include(if: $includeStatistics)"`
 	TrackTags    []TrackTag // A list of tags associated with the track.
 	TrackReviews struct {   // A collection of reviews for the track.
 		TotalCount int
@@ -97,9 +97,9 @@ type SandboxTrack struct {
 	CreatedAt   time.Time // Timestamp of when track was created.
 	DeletedAt   time.Time // Timestamp of when track was deleted.
 	Last_Update time.Time // Timestamp of when track has been last updated.
-	Statistics  struct {  // Statistics about the sandbox track.
+	Statistics  struct {  // Statistics about the sandbox track, queried with WithStatistics().
 		Average_review_score float32 // The average review score of the sandbox track.
-	}
+	} `graphql:"statistics @include(if: $includeStatistics)"`
 	TrackTags    []TrackTag // A list of tags associated with the track.
 	TrackReviews struct {   // A collection of reviews for the sandbox track.
 		TotalCount int
@@ -137,7 +137,8 @@ func (c *Client) GetTrackById(trackId string, opts ...Option) (t Track, err erro
 
 	var q trackQuery
 	variables := map[string]interface{}{
-		"trackId": graphql.String(trackId),
+		"trackId":           graphql.String(trackId),
+		"includeStatistics": graphql.Boolean(options.includeStatistics),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
@@ -192,6 +193,7 @@ func (c *Client) GetUserTrackById(userId string, trackId string, opts ...Option)
 		"userId":            graphql.String(userId),
 		"includeChallenges": graphql.Boolean(false), // Challenges are loaded separately below.
 		"organizationSlug":  graphql.String(c.TeamSlug),
+		"includeStatistics": graphql.Boolean(options.includeStatistics),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
@@ -247,8 +249,9 @@ func (c *Client) GetTrackBySlug(trackSlug string, opts ...Option) (t Track, err 
 
 	var q trackQueryBySlug
 	variables := map[string]interface{}{
-		"trackSlug": graphql.String(trackSlug),
-		"teamSlug":  graphql.String(c.TeamSlug),
+		"trackSlug":         graphql.String(trackSlug),
+		"teamSlug":          graphql.String(c.TeamSlug),
+		"includeStatistics": graphql.Boolean(options.includeStatistics),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
@@ -318,7 +321,8 @@ func (c *Client) GetTracks(opts ...Option) (tt []Track, err error) {
 
 	var q tracksQuery
 	variables := map[string]interface{}{
-		"organizationSlug": graphql.String(c.TeamSlug),
+		"organizationSlug":  graphql.String(c.TeamSlug),
+		"includeStatistics": graphql.Boolean(options.includeStatistics),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {

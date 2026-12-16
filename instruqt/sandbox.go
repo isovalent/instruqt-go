@@ -152,6 +152,7 @@ func (c *Client) GetSandbox(id string, opts ...Option) (s Sandbox, err error) {
 		"teamSlug":            graphql.String(c.TeamSlug), // Pass teamSlug for User info
 		"includeHotStartPool": graphql.Boolean(filters.includeHotStartPool),
 		"includeChallenges":   graphql.Boolean(filters.includeChallenges),
+		"includeStatistics":   graphql.Boolean(filters.includeStatistics),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
@@ -210,6 +211,7 @@ func (c *Client) GetSandboxes(opts ...Option) (s []Sandbox, err error) {
 		"state":               filters.states,
 		"includeHotStartPool": graphql.Boolean(filters.includeHotStartPool),
 		"includeChallenges":   graphql.Boolean(filters.includeChallenges),
+		"includeStatistics":   graphql.Boolean(filters.includeStatistics),
 	}
 
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {

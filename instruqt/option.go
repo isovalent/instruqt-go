@@ -41,7 +41,15 @@ type options struct {
 	parseAssignmentVariables bool
 
 	// Options for GetPlays
-	includeUser            bool
+	includeUser             bool
+	includeTrackInvite      bool
+	includeActivity         bool
+	includeReview           bool
+	includeCustomParameters bool
+
+	// Options for queries that select tracks
+	includeStatistics bool
+
 	trackIDs               []string
 	trackInviteIDs         []string
 	landingPageIDs         []string
@@ -75,6 +83,49 @@ func WithUserDetails(firstName, lastName, email string) Option {
 func WithUser() Option {
 	return func(opts *options) {
 		opts.includeUser = true
+	}
+}
+
+// WithStatistics includes track statistics (average review score) in queries
+// that select tracks: GetTrack*, GetTracks, GetUserTrackById, GetSandbox*,
+// GetPlays and GetInvite*Tracks. Instruqt computes this aggregate per track, so
+// it is omitted by default. GetPlayReportItem always includes it.
+func WithStatistics() Option {
+	return func(opts *options) {
+		opts.includeStatistics = true
+	}
+}
+
+// WithTrackInvite includes the track invite in GetPlays results.
+// GetPlayReportItem always includes it.
+func WithTrackInvite() Option {
+	return func(opts *options) {
+		opts.includeTrackInvite = true
+	}
+}
+
+// WithActivity includes the activity log of each play in GetPlays results.
+// GetPlayReportItem always includes it.
+func WithActivity() Option {
+	return func(opts *options) {
+		opts.includeActivity = true
+	}
+}
+
+// WithPlayReview includes the review left on each play in GetPlays results.
+// GetPlayReportItem always includes it.
+func WithPlayReview() Option {
+	return func(opts *options) {
+		opts.includeReview = true
+	}
+}
+
+// WithCustomParameters includes the custom parameters of each play in
+// GetPlays results. This differs from WithCustomParameterFilter, which only
+// filters plays. GetPlayReportItem always includes them.
+func WithCustomParameters() Option {
+	return func(opts *options) {
+		opts.includeCustomParameters = true
 	}
 }
 

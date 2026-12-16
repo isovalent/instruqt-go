@@ -111,7 +111,7 @@ func (c *Client) GetInvite(inviteId string, opts ...Option) (i TrackInvite, err 
 		opt(options)
 	}
 	if options.includeTracks {
-		tracks, err := c.GetInviteTracks(inviteId)
+		tracks, err := c.GetInviteTracks(inviteId, opts...)
 		if err != nil {
 			return i, err
 		}
@@ -129,14 +129,19 @@ func (c *Client) GetInvite(inviteId string, opts ...Option) (i TrackInvite, err 
 // Returns:
 //   - []Track: The tracks associated with the invite.
 //   - error: Any error encountered while retrieving the invite tracks.
-func (c *Client) GetInviteTracks(inviteId string) ([]Track, error) {
+func (c *Client) GetInviteTracks(inviteId string, opts ...Option) ([]Track, error) {
 	if inviteId == "" {
 		return nil, nil
+	}
+	options := &options{}
+	for _, opt := range opts {
+		opt(options)
 	}
 
 	var q inviteTracksQuery
 	variables := map[string]interface{}{
-		"inviteId": graphql.String(inviteId),
+		"inviteId":          graphql.String(inviteId),
+		"includeStatistics": graphql.Boolean(options.includeStatistics),
 	}
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
 		return nil, err
@@ -175,7 +180,7 @@ func (c *Client) GetInvites(opts ...Option) (i []TrackInvite, err error) {
 		opt(options)
 	}
 	if options.includeTracks {
-		tracksByInvite, err := c.GetInvitesTracks()
+		tracksByInvite, err := c.GetInvitesTracks(opts...)
 		if err != nil {
 			return i, err
 		}
@@ -192,10 +197,15 @@ func (c *Client) GetInvites(opts ...Option) (i []TrackInvite, err error) {
 // Returns:
 //   - map[string][]Track: A map of invite ID to associated tracks.
 //   - error: Any error encountered while retrieving invite tracks.
-func (c *Client) GetInvitesTracks() (map[string][]Track, error) {
+func (c *Client) GetInvitesTracks(opts ...Option) (map[string][]Track, error) {
+	options := &options{}
+	for _, opt := range opts {
+		opt(options)
+	}
 	var q invitesTracksQuery
 	variables := map[string]interface{}{
-		"teamSlug": graphql.String(c.TeamSlug),
+		"teamSlug":          graphql.String(c.TeamSlug),
+		"includeStatistics": graphql.Boolean(options.includeStatistics),
 	}
 	if err := c.GraphQLClient.Query(c.Context, &q, variables); err != nil {
 		return nil, err
