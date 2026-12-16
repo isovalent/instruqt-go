@@ -54,7 +54,7 @@ type PlayReport struct {
 	Id    string       // The unique identifier for the play report.
 	Track SandboxTrack // The track played.
 
-	TrackInvite TrackInvite // The optional Track invite associated to the play.
+	TrackInvite TrackInvite `graphql:"trackInvite @include(if: $includeTrackInvite)"` // The optional Track invite associated to the play; queried with WithTrackInvite().
 
 	User User `graphql:"user @include(if: $includeUser)"` // The user that played the play, when requested.
 
@@ -66,21 +66,21 @@ type PlayReport struct {
 	Mode                string    // The mode of the play (e.g., NORMAL, DEVELOPER).
 	StartedAt           time.Time // The time when the play started.
 
-	Activity []struct { // A list of activities performed during the play.
+	Activity []struct { // A list of activities performed during the play; queried with WithActivity().
 		Time    time.Time // The time when the activity occurred.
 		Message string    // A message describing the activity.
-	}
+	} `graphql:"activity @include(if: $includeActivity)"`
 
-	PlayReview struct { // The review details for the play, if available.
+	PlayReview struct { // The review details for the play, if available; queried with WithPlayReview().
 		Id      string // The unique identifier of the play review.
 		Score   int    // The score given in the play review.
 		Content string // The content of the play review.
-	}
+	} `graphql:"playReview @include(if: $includeReview)"`
 
-	CustomParameters []struct { // Custom parameters associated with the play.
+	CustomParameters []struct { // Custom parameters associated with the play; queried with WithCustomParameters().
 		Key   string // The key of the custom parameter.
 		Value string // The value of the custom parameter.
-	}
+	} `graphql:"customParameters @include(if: $includeCustomParameters)"`
 }
 
 // hotStartPlayReport is the small subset of a play report needed for hot-start
@@ -219,22 +219,27 @@ func (c *Client) GetPlays(from time.Time, to time.Time, take int, skip int, opts
 
 	// Prepare the variables map for the GraphQL query
 	variables := map[string]interface{}{
-		"includeChallenges":      graphql.Boolean(filters.includeChallenges),
-		"includeUser":            graphql.Boolean(filters.includeUser),
-		"teamSlug":               graphql.String(c.TeamSlug),
-		"from":                   from,
-		"to":                     to,
-		"trackIds":               trackIds,
-		"trackInviteIds":         trackInviteIds,
-		"landingPageIds":         landingPageIds,
-		"tags":                   tags,
-		"userIds":                userIds,
-		"take":                   graphql.Int(take),
-		"skip":                   graphql.Int(skip),
-		"playType":               filters.playType,
-		"customParameterFilters": customParameterFilters,
-		"orderBy":                graphql.String(filters.ordering.OrderBy),
-		"orderDirection":         filters.ordering.Direction,
+		"includeChallenges":       graphql.Boolean(filters.includeChallenges),
+		"includeUser":             graphql.Boolean(filters.includeUser),
+		"includeStatistics":       graphql.Boolean(filters.includeStatistics),
+		"includeTrackInvite":      graphql.Boolean(filters.includeTrackInvite),
+		"includeActivity":         graphql.Boolean(filters.includeActivity),
+		"includeReview":           graphql.Boolean(filters.includeReview),
+		"includeCustomParameters": graphql.Boolean(filters.includeCustomParameters),
+		"teamSlug":                graphql.String(c.TeamSlug),
+		"from":                    from,
+		"to":                      to,
+		"trackIds":                trackIds,
+		"trackInviteIds":          trackInviteIds,
+		"landingPageIds":          landingPageIds,
+		"tags":                    tags,
+		"userIds":                 userIds,
+		"take":                    graphql.Int(take),
+		"skip":                    graphql.Int(skip),
+		"playType":                filters.playType,
+		"customParameterFilters":  customParameterFilters,
+		"orderBy":                 graphql.String(filters.ordering.OrderBy),
+		"orderDirection":          filters.ordering.Direction,
 	}
 
 	var q playQuery
@@ -260,9 +265,15 @@ func (c *Client) GetPlayReportItem(playId string, opts ...Option) (*PlayReport, 
 	variables := map[string]interface{}{
 		"includeChallenges": graphql.Boolean(false), // Challenges are loaded separately below.
 		"includeUser":       graphql.Boolean(true),  // Preserve GetPlayReportItem's existing user selection.
-		"playID":            graphql.String(playId),
-		"teamSlug":          graphql.String(c.TeamSlug),
-		"playType":          filters.playType,
+		// A single item is cheap; keep GetPlayReportItem's full selection.
+		"includeStatistics":       graphql.Boolean(true),
+		"includeTrackInvite":      graphql.Boolean(true),
+		"includeActivity":         graphql.Boolean(true),
+		"includeReview":           graphql.Boolean(true),
+		"includeCustomParameters": graphql.Boolean(true),
+		"playID":                  graphql.String(playId),
+		"teamSlug":                graphql.String(c.TeamSlug),
+		"playType":                filters.playType,
 	}
 
 	var q playItemQuery

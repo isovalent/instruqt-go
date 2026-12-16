@@ -103,6 +103,25 @@ plays, total, err := client.GetPlays(from, to, 100, 0, instruqt.WithUser())
 `WithUserIDs()` filters which plays are returned; it does not include their
 user objects. `GetPlayReportItem()` continues to include its user object.
 
+## Optional play and track fields
+
+Expensive fields are omitted by default and requested with options:
+
+| Option | Field | Applies to |
+|---|---|---|
+| `WithStatistics()` | `Track.Statistics` (average review score) | every query that selects tracks |
+| `WithTrackInvite()` | `PlayReport.TrackInvite` | `GetPlays` |
+| `WithActivity()` | `PlayReport.Activity` | `GetPlays` |
+| `WithPlayReview()` | `PlayReport.PlayReview` | `GetPlays` |
+| `WithCustomParameters()` | `PlayReport.CustomParameters` | `GetPlays` |
+
+```go
+plays, total, err := client.GetPlays(from, to, 1000, 0, instruqt.WithActivity())
+tracks, err := client.GetTracks(instruqt.WithStatistics())
+```
+
+`GetPlayReportItem()` fetches one play and keeps all of these fields.
+
 ## Contributing
 
 We welcome contributions! Please follow these steps to contribute:
