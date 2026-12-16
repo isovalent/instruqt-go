@@ -113,15 +113,18 @@ for a period in one request, with no paging. It is much cheaper than counting
 stats, err := client.GetTeamStatistics(start, end,
     instruqt.WithTrackIDs("track1", "track2"), // optional: only these tracks
     instruqt.WithFilterDevelopers(),           // optional: leave out team developers
+    instruqt.WithTrackStatistics(),            // optional: per-track totals
 )
 ```
 
 Instruqt counts sessions that ended within the period, so sessions still
 running are not included. Totals can be lower than `GetPlays` counts, which
-include developer plays and sessions whose sandbox never started. Per-track
-`track_statistics` are deliberately not selected: Instruqt runs extra queries
-for every track, which makes the request slow. Call `GetTeamStatistics` once
-per track ID if you need per-track totals.
+include developer plays and sessions whose sandbox never started.
+
+`WithTrackStatistics()` adds per-track totals (`TrackStatistics`, with each
+track's ID and slug) in the same request. Instruqt runs extra queries for every
+track when they are selected, so they are opt-in; only the totals are selected,
+never series, challenges or happiness.
 
 ## Contributing
 
