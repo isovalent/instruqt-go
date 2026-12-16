@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- `GetTeamStatistics(start, end, ...)` returns team-wide `started_total`,
+  `completed_total` and `restarted_total` from Instruqt's `teamStatistics`
+  query in one request. It supports `WithTrackIDs` and the new
+  `WithFilterDevelopers` option, and never selects the slow per-track
+  `track_statistics`.
+
 ### Fixed
 
 - `GetPlays(..., WithChallenges())` now populates `Track.Challenges` for each

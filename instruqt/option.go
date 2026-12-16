@@ -55,6 +55,9 @@ type options struct {
 	states              []SandboxState
 	poolIDs             []string
 	includeHotStartPool bool
+
+	// Options for GetTeamStatistics
+	filterDevelopers bool
 }
 
 // WithUserDetails associates user details with a generated one-time play token.
@@ -237,5 +240,14 @@ func WithOrdering(orderBy OrderBy, direction Direction) Option {
 			OrderBy:   orderBy,
 			Direction: direction,
 		}
+	}
+}
+
+// WithFilterDevelopers leaves out plays by the team's own developers in
+// GetTeamStatistics, so totals reflect real learner sessions.
+// Usage: GetTeamStatistics(start, end, WithFilterDevelopers())
+func WithFilterDevelopers() Option {
+	return func(opts *options) {
+		opts.filterDevelopers = true
 	}
 }
