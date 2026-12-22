@@ -67,7 +67,7 @@ type ContentSessionOrder struct {
 
 // ContentReportUser contains the basic identity fields returned in reports.
 type ContentReportUser struct {
-	ID          string
+	Id          string `graphql:"id"`
 	Email       string
 	FirstName   string
 	LastName    string
@@ -82,9 +82,9 @@ type ContentReportCustomParameter struct {
 
 // ContentSession is one completed run of a track or lab.
 type ContentSession struct {
-	ID                   string
+	Id                   string `graphql:"id"`
 	ContentType          ContentType
-	ContentID            string
+	ContentId            string `graphql:"contentId"`
 	ContentName          string
 	ContentSlug          string
 	User                 *ContentReportUser
