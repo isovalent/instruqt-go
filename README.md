@@ -103,6 +103,30 @@ plays, total, err := client.GetPlays(from, to, 100, 0, instruqt.WithUser())
 `WithUserIDs()` filters which plays are returned; it does not include their
 user objects. `GetPlayReportItem()` continues to include its user object.
 
+## Unified content session reports
+
+`GetContentSessions()` queries the unified reporting API for both track and lab
+sessions. Results include the content type, session progress, learner identity,
+custom parameters, and timing. Pass a `ContentReportFilter` to narrow by content
+type, content ID or slug, invite, user, tags, or custom parameters. Page sizes
+must be between 1 and 100.
+
+```go
+sessions, total, err := client.GetContentSessions(from, to, 100, 0,
+    &instruqt.ContentReportFilter{
+        ContentTypes: []instruqt.ContentType{instruqt.ContentTypeTrack},
+        UserIDs:      []string{"user-id"},
+    },
+    &instruqt.ContentSessionOrder{
+        Field:     instruqt.ContentSessionOrderByProgress,
+        Direction: instruqt.DirectionDesc,
+    },
+)
+```
+
+`GetContentSession()` retrieves one track or lab session by its ID. Pass the
+session's stop time for track sessions when available to make the lookup faster.
+
 ## Team statistics
 
 `GetTeamStatistics` returns team-wide started, completed and restarted totals
